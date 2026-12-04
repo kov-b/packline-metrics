@@ -27,6 +27,8 @@ pytest -q
 python -m src.packline.spark_warehouse --rows 100000 --metrics metrics/spark-warehouse.json
 ```
 
+The GitHub Actions definition is `ci/github-actions.yml`. Move it to `.github/workflows/ci.yml` to turn it on.
+
 ## Benchmark
 
 On single-node Spark, 2 cores, 101,000 input rows:
