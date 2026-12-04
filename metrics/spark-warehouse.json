@@ -1,0 +1,21 @@
+{
+  "analyst_mart_contains_operator_id": false,
+  "baseline_transform_seconds": 7.943,
+  "checksums_match": true,
+  "duplicate_extra_rows": 1000,
+  "duplicate_keys_remaining_in_silver": 0,
+  "engine": "Apache Spark local mode, 2 cores",
+  "fact_machine_hour_rows": 96,
+  "generated_at_utc": "2026-12-04T22:39:01.484277+00:00",
+  "good_event_ids": 99800,
+  "input_rows": 101000,
+  "mart_query_reduction_pct": 71.77,
+  "mart_query_seconds": 0.1146,
+  "optimized_transform_seconds": 3.9743,
+  "quarantine_recall": 1.0,
+  "quarantine_rows": 200,
+  "requested_rows": 100000,
+  "silver_query_seconds": 0.4059,
+  "transform_runtime_reduction_pct": 49.96,
+  "units_checksum": 951002
+}
