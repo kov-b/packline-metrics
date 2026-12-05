@@ -10,7 +10,6 @@ from pathlib import Path
 from pyspark.sql import SparkSession
 from pyspark.sql.types import StringType, StructField, StructType
 
-
 STREAM_SCHEMA = StructType(
     [
         StructField("event_id", StringType()),
