@@ -1,0 +1,9 @@
+{
+  "machines": 4,
+  "mismatched_machines": 0,
+  "mismatches": [],
+  "reconciled": true,
+  "run_date": "2026-12-01",
+  "silver_events": 998000,
+  "stream_events": 998000
+}

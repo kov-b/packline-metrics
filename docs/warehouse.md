@@ -5,16 +5,18 @@ used for OEE and throughput reporting.
 
 ## What runs
 
-1. Spark SQL deduplicates on `event_id` and quarantines unknown event types,
-   bad timestamps, negative units, and missing keys.
-2. Downtime start/end pairs become seconds of downtime per machine-hour.
-3. `fact_machine_hour` stores availability, performance, quality, and OEE.
-4. `fact_line_day` stores daily throughput and defect counts.
-5. Redshift DDL in `sql/redshift/` is the serving copy of those tables, including
-   distribution style, sort keys, and role grants.
-6. `airflow/dags/packline_daily.py` schedules the Spark warehouse rebuild.
-7. `infra/terraform/` sketches the lake bucket, analyst deny policy, Redshift Serverless
-   workgroup, and a quarantine-rate alarm.
+1. `pipeline generate` writes a day of synthetic raw events with duplicates and labeled bad rows.
+2. `pipeline transform` deduplicates on `event_id` and quarantines unknown event types,
+   bad timestamps, negative units, and missing keys, then builds candidate marts:
+   downtime start/end pairs become seconds of downtime per machine-hour,
+   `fact_machine_hour` stores availability, performance, quality, and OEE, and
+   `fact_line_day` stores daily throughput and defect counts.
+3. `pipeline gate` checks the run's metrics and stops the run if any check fails.
+4. `pipeline publish` promotes the candidate marts to `curated/marts/`.
+5. `redshift_load` copies the published marts into a staging table and MERGEs them into the
+   Redshift serving tables defined in `sql/redshift/`.
+6. `spark_streaming stream` and `reconcile` check streamed counts against silver.
+7. `airflow/dags/packline_daily.py` schedules all of it; `infra/terraform/` defines the AWS stack.
 
 ## OEE
 
@@ -27,7 +29,7 @@ For each machine-hour, with a planned window of 3600 seconds:
 
 `dim_machine` holds the ideal cycle time (1.5s for `M-01`, 2.0s for `M-02`).
 
-## How to reproduce the benchmark
+## How to reproduce the optimization benchmark
 
 Use Java 17 and Python 3.12.
 
