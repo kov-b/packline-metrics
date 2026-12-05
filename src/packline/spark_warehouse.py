@@ -22,6 +22,8 @@ from pyspark.sql import functions as F
 ROOT = Path(__file__).resolve().parents[2]
 SQL_DIR = ROOT / "sql" / "spark"
 MACHINE_DIM = (("M-01", 1.5), ("M-02", 2.0))
+# Redshift COPY reads every object under a prefix, so skip Spark's _SUCCESS files.
+NO_SUCCESS_MARKER = "spark.hadoop.mapreduce.fileoutputcommitter.marksuccessfuljobs"
 MART_COLUMNS = {
     "facility_id",
     "line_id",
@@ -41,6 +43,15 @@ MART_COLUMNS = {
 
 
 def build_session(app_name: str = "packline-warehouse") -> SparkSession:
+    # PACKLINE_SPARK_MASTER=cluster leaves the master to the cluster manager (EMR Serverless).
+    if os.environ.get("PACKLINE_SPARK_MASTER", "local[2]") == "cluster":
+        return (
+            SparkSession.builder.appName(app_name)
+            .config("spark.sql.session.timeZone", "UTC")
+            .config("spark.sql.adaptive.enabled", "true")
+            .config(NO_SUCCESS_MARKER, "false")
+            .getOrCreate()
+        )
     # Workers must use the same interpreter as the driver.
     os.environ["PYSPARK_PYTHON"] = sys.executable
     os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
@@ -54,12 +65,22 @@ def build_session(app_name: str = "packline-warehouse") -> SparkSession:
         .config("spark.sql.catalogImplementation", "in-memory")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.warehouse.dir", str(warehouse_dir))
+        .config(NO_SUCCESS_MARKER, "false")
         .getOrCreate()
     )
 
 
 def _read_sql(name: str) -> str:
-    return (SQL_DIR / name).read_text(encoding="utf-8")
+    path = SQL_DIR / name
+    if path.exists():
+        return path.read_text(encoding="utf-8")
+    # On EMR the code ships as a --py-files zip with the SQL bundled inside the package.
+    import pkgutil
+
+    data = pkgutil.get_data("src.packline", f"sql_bundle/{name}")
+    if data is None:
+        raise FileNotFoundError(name)
+    return data.decode("utf-8")
 
 
 def generate_raw_events(path: Path, rows: int, seed: int = 7) -> Dict:
@@ -208,8 +229,9 @@ def _event(
     }
 
 
-def _prepare_views(spark: SparkSession, input_path: Path) -> None:
-    raw = spark.read.json(str(input_path))
+def _prepare_views(spark: SparkSession, input_path, schema=None) -> None:
+    reader = spark.read.schema(schema) if schema is not None else spark.read
+    raw = reader.json(str(input_path))
     raw = raw.withColumn(
         "event_ts_parsed",
         F.to_timestamp(F.col("event_ts"), "yyyy-MM-dd'T'HH:mm:ss'Z'"),

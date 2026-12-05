@@ -1,0 +1,53 @@
+{
+  "generate": {
+    "duplicate_extra_rows": 10000,
+    "good_event_ids": 998000,
+    "labeled_bad_rows": 2000,
+    "run_date": "2026-12-01",
+    "seconds": 6.193,
+    "written_rows": 1010000
+  },
+  "generated_at_utc": "2026-12-05T03:25:11.024298+00:00",
+  "publish": {
+    "published_rows": {
+      "fact_line_day": 4,
+      "fact_machine_hour": 96
+    },
+    "run_date": "2026-12-01"
+  },
+  "quality_gate": {
+    "checks": {
+      "all_labeled_bad_rows_quarantined": true,
+      "line_day_mart_not_empty": true,
+      "machine_hour_mart_not_empty": true,
+      "no_duplicate_keys_in_silver": true,
+      "no_operator_identifier_in_marts": true,
+      "quarantine_rate_within_threshold": true
+    },
+    "failed_checks": [],
+    "max_quarantine_rate": 0.05,
+    "passed": true,
+    "quarantine_rate": 0.002,
+    "run_date": "2026-12-01"
+  },
+  "run_date": "2026-12-01",
+  "total_seconds": 26.137,
+  "transform": {
+    "analyst_mart_contains_operator_id": false,
+    "duplicate_keys_remaining_in_silver": 0,
+    "fact_line_day_rows": 4,
+    "fact_machine_hour_rows": 96,
+    "labeled_bad_row_recall": 1.0,
+    "labeled_bad_rows": 2000,
+    "quarantine_rate": 0.002,
+    "quarantine_rows": 2000,
+    "raw_event_ids": 1000000,
+    "raw_rows": 1010000,
+    "run_date": "2026-12-01",
+    "silver_rows": 998000,
+    "spark_master": "local[2]",
+    "spark_version": "3.5.4",
+    "transform_seconds": 18.6,
+    "units_checksum": 9531547
+  }
+}

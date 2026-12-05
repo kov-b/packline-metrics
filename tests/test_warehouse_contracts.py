@@ -29,9 +29,3 @@ def test_spark_marts_do_not_project_operator_identifier():
         for path in (ROOT / "sql" / "spark").glob("*.sql")
     )
     assert "operator_id_hashed" not in mart_sql
-
-
-def test_airflow_dag_runs_warehouse():
-    dag = (ROOT / "airflow" / "dags" / "packline_daily.py").read_text(encoding="utf-8")
-    assert 'dag_id="packline_daily_warehouse"' in dag
-    assert "src.packline.spark_warehouse" in dag

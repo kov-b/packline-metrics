@@ -72,7 +72,5 @@ SELECT
   defect_units
 FROM mart.fact_machine_hour;
 
--- COPY mart.fact_machine_hour
--- FROM 's3://packline-lake/curated/marts/fact_machine_hour/'
--- IAM_ROLE default
--- FORMAT AS PARQUET;
+-- Loads: src/packline/redshift_load.py COPYs one run_date into a temp staging
+-- table and MERGEs on the natural key, so reruns update rows instead of duplicating them.
