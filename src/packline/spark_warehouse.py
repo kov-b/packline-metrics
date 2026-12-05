@@ -22,6 +22,8 @@ from pyspark.sql import functions as F
 ROOT = Path(__file__).resolve().parents[2]
 SQL_DIR = ROOT / "sql" / "spark"
 MACHINE_DIM = (("M-01", 1.5), ("M-02", 2.0))
+# Redshift COPY reads every object under a prefix, so skip Spark's _SUCCESS files.
+NO_SUCCESS_MARKER = "spark.hadoop.mapreduce.fileoutputcommitter.marksuccessfuljobs"
 MART_COLUMNS = {
     "facility_id",
     "line_id",
@@ -47,6 +49,7 @@ def build_session(app_name: str = "packline-warehouse") -> SparkSession:
             SparkSession.builder.appName(app_name)
             .config("spark.sql.session.timeZone", "UTC")
             .config("spark.sql.adaptive.enabled", "true")
+            .config(NO_SUCCESS_MARKER, "false")
             .getOrCreate()
         )
     # Workers must use the same interpreter as the driver.
@@ -62,6 +65,7 @@ def build_session(app_name: str = "packline-warehouse") -> SparkSession:
         .config("spark.sql.catalogImplementation", "in-memory")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.warehouse.dir", str(warehouse_dir))
+        .config(NO_SUCCESS_MARKER, "false")
         .getOrCreate()
     )
 
