@@ -41,6 +41,14 @@ MART_COLUMNS = {
 
 
 def build_session(app_name: str = "packline-warehouse") -> SparkSession:
+    # PACKLINE_SPARK_MASTER=cluster leaves the master to the cluster manager (EMR Serverless).
+    if os.environ.get("PACKLINE_SPARK_MASTER", "local[2]") == "cluster":
+        return (
+            SparkSession.builder.appName(app_name)
+            .config("spark.sql.session.timeZone", "UTC")
+            .config("spark.sql.adaptive.enabled", "true")
+            .getOrCreate()
+        )
     # Workers must use the same interpreter as the driver.
     os.environ["PYSPARK_PYTHON"] = sys.executable
     os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
@@ -208,8 +216,9 @@ def _event(
     }
 
 
-def _prepare_views(spark: SparkSession, input_path: Path) -> None:
-    raw = spark.read.json(str(input_path))
+def _prepare_views(spark: SparkSession, input_path, schema=None) -> None:
+    reader = spark.read.schema(schema) if schema is not None else spark.read
+    raw = reader.json(str(input_path))
     raw = raw.withColumn(
         "event_ts_parsed",
         F.to_timestamp(F.col("event_ts"), "yyyy-MM-dd'T'HH:mm:ss'Z'"),
