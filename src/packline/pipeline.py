@@ -337,9 +337,20 @@ def gate(
 
 
 def _put_quarantine_metric(rate: float, run_date: str) -> None:
-    import boto3  # Only needed when the metric is published to CloudWatch.
+    # Publishing is monitoring, not a gate check, so a missing SDK or a failed call only warns.
+    try:
+        import boto3
+    except ImportError:
+        print(f"{run_date}: boto3 not installed, QuarantineRate not published", file=sys.stderr)
+        return
+    try:
+        _cloudwatch_put(boto3.client("cloudwatch"), rate)
+    except Exception as exc:  # noqa: BLE001
+        print(f"{run_date}: QuarantineRate not published: {exc}", file=sys.stderr)
 
-    boto3.client("cloudwatch").put_metric_data(
+
+def _cloudwatch_put(client, rate: float) -> None:
+    client.put_metric_data(
         Namespace="Packline/ETL",
         MetricData=[
             {

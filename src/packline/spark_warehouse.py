@@ -71,7 +71,16 @@ def build_session(app_name: str = "packline-warehouse") -> SparkSession:
 
 
 def _read_sql(name: str) -> str:
-    return (SQL_DIR / name).read_text(encoding="utf-8")
+    path = SQL_DIR / name
+    if path.exists():
+        return path.read_text(encoding="utf-8")
+    # On EMR the code ships as a --py-files zip with the SQL bundled inside the package.
+    import pkgutil
+
+    data = pkgutil.get_data("src.packline", f"sql_bundle/{name}")
+    if data is None:
+        raise FileNotFoundError(name)
+    return data.decode("utf-8")
 
 
 def generate_raw_events(path: Path, rows: int, seed: int = 7) -> Dict:

@@ -9,3 +9,4 @@ derby.log
 .terraform/
 *.tfstate
 *.tfstate.*
+dist/

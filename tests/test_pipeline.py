@@ -78,3 +78,18 @@ def test_serving_columns_match_redshift_ddl_order():
         body = re.search(rf"CREATE TABLE IF NOT EXISTS mart\.{table} \((.*?)\n\)", ddl, re.S).group(1)
         ddl_columns = [line.strip().split()[0] for line in body.strip().splitlines()]
         assert ddl_columns == [name for name, _ in columns]
+
+
+def test_quarantine_metric_matches_alarm_dimensions():
+    class _Client:
+        def put_metric_data(self, **kwargs):
+            self.kwargs = kwargs
+
+    client = _Client()
+    pipeline._cloudwatch_put(client, 0.002)
+    datum = client.kwargs["MetricData"][0]
+    assert client.kwargs["Namespace"] == "Packline/ETL"
+    assert datum["MetricName"] == "QuarantineRate" and datum["Value"] == 0.002
+    assert datum["Dimensions"] == [{"Name": "Pipeline", "Value": "packline_daily"}]
+    tf = (ROOT / "infra" / "terraform" / "main.tf").read_text(encoding="utf-8")
+    assert 'Pipeline = "packline_daily"' in tf and 'namespace           = "Packline/ETL"' in tf
